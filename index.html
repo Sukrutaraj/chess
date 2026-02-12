@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Schack – Fri version</title>
+
+<style>
+html,body{
+  margin:0;
+  padding:0;
+  font-family:system-ui;
+  background:#eee;
+  overflow:hidden;
+}
+
+#container{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:100vh;
+  gap:20px;
+}
+
+#capturedLeft,
+#capturedRight{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  font-size:36px;
+  min-width:80px;
+}
+
+#gameArea{
+  display:flex;
+  align-items:center;
+  gap:20px;
+}
+
+#board{
+  display:grid;
+  grid-template-columns:repeat(8,10vmin);
+  grid-template-rows:repeat(8,10vmin);
+}
+
+.square{
+  width:10vmin;
+  height:10vmin;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:6vmin;
+  user-select:none;
+}
+
+.light{ background:#f0d9b5; }
+.dark{ background:#b58863; }
+
+.piece{
+  cursor:grab;
+  touch-action:none;
+  position:relative;
+}
+
+.white{
+  color:white;
+  text-shadow:
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000;
+}
+
+.black{
+  color:black;
+}
+
+button{
+  font-size:22px;
+  padding:10px 18px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="container">
+
+  <div id="gameArea">
+    <div id="capturedLeft"></div>
+    <div id="board"></div>
+    <div id="capturedRight"></div>
+  </div>
+
+  <button onclick="resetBoard()">🔄 Återställ</button>
+
+</div>
+
+<script>
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+const board = document.getElementById("board");
+const capturedLeft = document.getElementById("capturedLeft");
+const capturedRight = document.getElementById("capturedRight");
+
+/* ORIGINAL POSITION */
+const normalPosition = [
+  "♜","♞","♝","♛","♚","♝","♞","♜",
+  "♟","♟","♟","♟","♟","♟","♟","♟",
+  "","","","","","","","",
+  "","","","","","","","",
+  "","","","","","","","",
+  "","","","","","","","",
+  "♙","♙","♙","♙","♙","♙","♙","♙",
+  "♖","♘","♗","♕","♔","♗","♘","♖"
+];
+
+/* ROTERA STARTPOSITION 90° */
+function rotatePosition(position){
+  const rotated = [];
+  for(let col=0; col<8; col++){
+    for(let row=7; row>=0; row--){
+      rotated.push(position[row*8+col]);
+    }
+  }
+  return rotated;
+}
+
+const initialPosition = rotatePosition(normalPosition);
+
+function createBoard(){
+  board.innerHTML="";
+  capturedLeft.innerHTML="";
+  capturedRight.innerHTML="";
+
+  initialPosition.forEach((piece,index)=>{
+    const square=document.createElement("div");
+    square.classList.add("square");
+
+    const row=Math.floor(index/8);
+    const col=index%8;
+    square.classList.add((row+col)%2===0?"light":"dark");
+
+    if(piece!==""){
+      const p=document.createElement("div");
+      p.textContent=piece;
+      p.classList.add("piece");
+
+      if("♙♖♘♗♕♔".includes(piece)){
+        p.classList.add("white");
+      }else{
+        p.classList.add("black");
+      }
+
+      makeDraggable(p);
+      square.appendChild(p);
+    }
+
+    board.appendChild(square);
+  });
+}
+
+function makeDraggable(el){
+  let activePointer=null;
+
+  el.addEventListener("pointerdown", e=>{
+    activePointer=e.pointerId;
+    el.setPointerCapture(activePointer);
+    el.style.zIndex="1000";
+  });
+
+  el.addEventListener("pointermove", e=>{
+    if(e.pointerId!==activePointer) return;
+    el.style.position="absolute";
+    el.style.left=e.pageX-40+"px";
+    el.style.top=e.pageY-40+"px";
+  });
+
+  el.addEventListener("pointerup", e=>{
+    if(activePointer!==null){
+      el.releasePointerCapture(activePointer);
+      activePointer=null;
+    }
+
+    el.style.position="";
+    el.style.left="";
+    el.style.top="";
+    el.style.zIndex="";
+
+    const square=document.elementFromPoint(e.clientX,e.clientY)?.closest(".square");
+
+    if(square){
+      if(square.firstChild){
+        capturePiece(square.firstChild);
+      }
+      square.appendChild(el);
+    }
+  });
+}
+
+function capturePiece(piece){
+  if(piece.classList.contains("white")){
+    capturedLeft.appendChild(piece);
+  }else{
+    capturedRight.appendChild(piece);
+  }
+}
+
+function resetBoard(){
+  createBoard();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
+
